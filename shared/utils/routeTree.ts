@@ -1,23 +1,7 @@
 import type { RouteTreeNode } from '#shared/types/rbac'
+import { buildRouteTree as buildRouteTreeCore } from '@tuanmjnh/tm-core'
 
+/** Re-typed for this app: the tree shape here is `RouteTreeNode`, the core only knows `SystemRoute`. */
 export function buildRouteTree(flatRoutes: RouteTreeNode[]): RouteTreeNode[] {
-  const map = new Map<string, RouteTreeNode>()
-  const roots: RouteTreeNode[] = []
-
-  const sorted = [...flatRoutes].sort((a, b) => (a.sort ?? 0) - (b.sort ?? 0))
-
-  for (const item of sorted) {
-    map.set(item.id, { ...item, children: [] })
-  }
-
-  for (const item of sorted) {
-    const current = map.get(item.id)!
-    if (item.parentId && map.has(item.parentId)) {
-      map.get(item.parentId)!.children!.push(current)
-    } else {
-      roots.push(current)
-    }
-  }
-
-  return roots
+  return buildRouteTreeCore(flatRoutes) as RouteTreeNode[]
 }
