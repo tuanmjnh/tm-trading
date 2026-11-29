@@ -53,7 +53,8 @@ async function selfHealAccessToken(event: H3Event): Promise<string | null> {
 
   // Mirror the client cookie attributes (httpOnly:false — useCookie reads them).
   setCookie(event, 'accessToken', tokens.accessToken, { ...COOKIE_BASE, maxAge: tokens.expiresIn || 900 })
-  setCookie(event, 'refreshToken', tokens.refreshToken, { ...COOKIE_BASE, maxAge: 604800 })
+  // 0 / absent (older hub) must not wipe the cookie's lifetime to a session cookie.
+  setCookie(event, 'refreshToken', tokens.refreshToken, { ...COOKIE_BASE, maxAge: tokens.refreshExpiresIn || 7 * 24 * 60 * 60 })
   return tokens.accessToken
 }
 

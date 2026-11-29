@@ -1,6 +1,9 @@
 import type { AuthResponse, AuthUser, ForgotPasswordRequest, LoginPlatform, LoginRequest, RegisterRequest, ResetPasswordRequest, TotpChallenge } from '#shared/types/auth'
 import type { LoginStartResponse } from '#shared/types/webauthn'
 
+/** Hub default when a response predates the configurable refresh TTL. */
+const REFRESH_TOKEN_FALLBACK_MAX_AGE = 7 * 24 * 60 * 60
+
 // =============================================================================
 //  SATELLITE AUTH — tm-trading is a CLIENT of tm-hub, NOT the provider.
 //
@@ -30,6 +33,8 @@ interface HubAuthData {
   accessToken: string
   refreshToken: string
   expiresIn: number
+  /** Absent from a hub older than the configurable refresh TTL — fall back to 7d. */
+  refreshExpiresIn?: number
   user: HubUserData
   totpRequired?: boolean
   pendingTotpToken?: string
@@ -136,7 +141,7 @@ export const useAuth = () => {
     refreshToken.value = data.refreshToken
 
     const cookieAccess = useCookie('accessToken', { maxAge: data.expiresIn, path: '/', sameSite: 'lax' })
-    const cookieRefresh = useCookie('refreshToken', { maxAge: 604800, path: '/', sameSite: 'lax' })
+    const cookieRefresh = useCookie('refreshToken', { maxAge: data.refreshExpiresIn || REFRESH_TOKEN_FALLBACK_MAX_AGE, path: '/', sameSite: 'lax' })
 
     cookieAccess.value = data.accessToken
     cookieRefresh.value = data.refreshToken
@@ -270,7 +275,7 @@ export const useAuth = () => {
       refreshToken.value = data.refreshToken
 
       const cookieAccess = useCookie('accessToken', { maxAge: data.expiresIn, path: '/', sameSite: 'lax' })
-      const cookieRefresh = useCookie('refreshToken', { maxAge: 604800, path: '/', sameSite: 'lax' })
+      const cookieRefresh = useCookie('refreshToken', { maxAge: data.refreshExpiresIn || REFRESH_TOKEN_FALLBACK_MAX_AGE, path: '/', sameSite: 'lax' })
 
       cookieAccess.value = data.accessToken
       cookieRefresh.value = data.refreshToken
@@ -360,7 +365,7 @@ export const useAuth = () => {
         refreshToken.value = data.refreshToken
 
         const cookieAccess = useCookie('accessToken', { maxAge: data.expiresIn, path: '/', sameSite: 'lax' })
-        const cookieRefresh = useCookie('refreshToken', { maxAge: 604800, path: '/', sameSite: 'lax' })
+        const cookieRefresh = useCookie('refreshToken', { maxAge: data.refreshExpiresIn || REFRESH_TOKEN_FALLBACK_MAX_AGE, path: '/', sameSite: 'lax' })
 
         cookieAccess.value = data.accessToken
         cookieRefresh.value = data.refreshToken
@@ -548,11 +553,11 @@ export const useAuth = () => {
     await logout({ redirect: true })
   }
 
-  function setTokens(tokens: { accessToken: string, refreshToken: string, expiresIn: number }) {
+  function setTokens(tokens: { accessToken: string, refreshToken: string, expiresIn: number, refreshExpiresIn?: number }) {
     accessToken.value = tokens.accessToken
     refreshToken.value = tokens.refreshToken
     const cookieAccess = useCookie('accessToken', { maxAge: tokens.expiresIn, path: '/', sameSite: 'lax' })
-    const cookieRefresh = useCookie('refreshToken', { maxAge: 604800, path: '/', sameSite: 'lax' })
+    const cookieRefresh = useCookie('refreshToken', { maxAge: tokens.refreshExpiresIn || REFRESH_TOKEN_FALLBACK_MAX_AGE, path: '/', sameSite: 'lax' })
     cookieAccess.value = tokens.accessToken
     cookieRefresh.value = tokens.refreshToken
     scheduleProactiveRefresh(tokens.expiresIn)

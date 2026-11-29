@@ -15,6 +15,8 @@ export interface RefreshedTokens {
   accessToken: string
   refreshToken: string
   expiresIn: number
+  /** Seconds the new refresh token is valid; absent from an older hub. */
+  refreshExpiresIn?: number
 }
 
 export interface RefreshInput {
@@ -48,6 +50,7 @@ export async function refreshAccessToken(
       accessToken: String(data.accessToken),
       refreshToken: String(data.refreshToken),
       expiresIn: Number(data.expiresIn) || 0,
+      refreshExpiresIn: Number(data.refreshExpiresIn) || 0,
     }
   } catch {
     return null
